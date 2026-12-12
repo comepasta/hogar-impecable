@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Tu Hogar Impecable! - Sistema de Pedidos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <img
+        src="personaje-spray.png"
+        alt="Personaje Spray"
+        class="brand-avatar"
+        onerror="this.style.display='none'; document.getElementById('fallbackBadge').style.display='grid';"
+      />
+      <div id="fallbackBadge" class="brand-badge" style="display: none;" aria-hidden="true">⚡</div>
+      <div>
+        <h1>¡Tu Hogar Impecable!</h1>
+        <p class="brand-subtitle">Control de Pedidos, Inversión, Entregas y Deudores</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btnExportarDatos" class="btn-export">Respaldar Datos</button>
+      <span class="pill-count" id="contadorPedidos">0 pedidos guardados</span>
+    </div>
+  </header>
+
+  <nav class="tabs-nav" aria-label="Secciones del sistema">
+    <button type="button" class="tab-btn" data-tab="pedidos">1. Registrar Pedido</button>
+    <button type="button" class="tab-btn" data-tab="precios">2. Precios y Combos</button>
+    <button type="button" class="tab-btn" data-tab="compras">3. Compras / Inversión</button>
+    <button type="button" class="tab-btn active" data-tab="entregas">4. Entregas y Deudores</button>
+  </nav>
+
+  <main class="container">
+    <!-- APARTADO 1: REGISTRAR PEDIDO -->
+    <section id="tab-pedidos" class="tab-panel">
+      <div class="grid-2">
+        <form id="formPedido" class="card">
+          <div class="card-header">
+            <h2>Nuevo Pedido</h2>
+            <p>Anota el cliente, los litros por producto, el aroma del desinfectante y los combos.</p>
+          </div>
+
+          <div class="field-group">
+            <label for="nombreCliente">Nombre del cliente *</label>
+            <input
+              type="text"
+              id="nombreCliente"
+              placeholder="Ej. Pedro Pérez"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="estadoPedido">Estado inicial de entrega</label>
+            <select id="estadoPedido">
+              <option value="pendiente">Pendiente por entregar</option>
+              <option value="entregado">Entregado</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="estadoCobro">Estado inicial de cobro (plazo 15 días)</label>
+            <select id="estadoCobro">
+              <option value="deuda">Deuda (Pendiente por cobrar)</option>
+              <option value="cobrado">Cobrado</option>
+            </select>
+          </div>
+
+          <div class="block-title">Productos por litro</div>
+          <div id="listaProductosForm" class="products-list"></div>
+
+          <div class="block-title">Combos</div>
+          <div id="listaCombosForm" class="combos-list"></div>
+
+          <div class="field-group">
+            <label for="notasPedido">Notas / observaciones (opcional)</label>
+            <input
+              type="text"
+              id="notasPedido"
+              placeholder="Ej. Entregar en la tarde o detalle del combo"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Guardar Pedido</button>
+            <button type="button" id="btnLimpiarForm" class="btn-secondary">Limpiar</button>
+          </div>
+          <p id="mensajeEstado" class="status-msg" role="status" aria-live="polite"></p>
+        </form>
+
+        <aside class="card pedidos-guardados-card">
+          <div class="card-header">
+            <h2>Pedidos Guardados</h2>
+            <p>Se guardan automáticamente en este navegador.</p>
+          </div>
+
+          <div id="listaPedidosGuardados" class="saved-orders-list">
+            <p class="empty-state">Aún no hay pedidos registrados. ¡Anota el primero a la izquierda!</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- APARTADO 2: PRECIOS Y COMBOS -->
+    <section id="tab-precios" class="tab-panel">
+      <form id="formPrecios" class="card">
+        <div class="card-header">
+          <h2>Precios de Compra y Venta ($ USD)</h2>
+          <p>Actualiza aquí a cuánto compra tu mamá cada litro al mayor y a cuánto lo vende. El margen unitario se calcula solo.</p>
+        </div>
+
+        <div class="block-title">Productos (por litro)</div>
+        <div class="table-responsive">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Compra ($ / L)</th>
+                <th>Venta ($ / L)</th>
+                <th>Ganancia / L</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpoTablaPrecios"></tbody>
+          </table>
+        </div>
+
+        <div class="block-title">Combos y qué incluyen</div>
+        <div id="listaCombosPrecios" class="combos-price-grid"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Guardar Precios y Combos</button>
+          <button type="button" id="btnRestaurarPrecios" class="btn-secondary">Valores por defecto</button>
+        </div>
+        <p id="mensajePrecios" class="status-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- APARTADO 3: COMPRAS E INVERSIÓN AL MAYOR -->
+    <section id="tab-compras" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Compras al Mayor e Inversión Total</h2>
+          <p>Desglose exacto de cuántos litros traer de cada producto (sumando sueltos y combos) y cuánto dinero invertir.</p>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-box highlight-inversion">
+            <span class="summary-label">Inversión Total a Realizar</span>
+            <strong class="summary-value" id="totalInversionGeneral">$0.00</strong>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Total Litros a Traer (Suma)</span>
+            <strong class="summary-value" id="totalLitrosGeneral">0 L</strong>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Combos Pedidos</span>
+            <strong class="summary-value" id="totalCombosPedidos">0</strong>
+          </div>
+        </div>
+
+        <div class="block-title">Cantidad a traer y gasto por producto</div>
+        <div class="table-responsive">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Sueltos</th>
+                <th>Por Combos</th>
+                <th>Total a Traer</th>
+                <th>Compra / L</th>
+                <th>Gasto en Producto</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpoTablaCompras"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-2 sub-grid">
+          <div>
+            <div class="block-title">Desinfectante por aroma</div>
+            <div id="resumenAromasCompras" class="mini-breakdown"></div>
+          </div>
+          <div>
+            <div class="block-title">Combos incluidos en los pedidos</div>
+            <div id="resumenCombosCompras" class="mini-breakdown"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- APARTADO 4: ENTREGAS Y DEUDORES -->
+    <section id="tab-entregas" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>Entregas por Cliente y Deudores (Plazo 15 Días)</h2>
+          <p>Controla qué entregar a cada cliente y separa lo que está entregado de lo que ya cobraron o sigue en deuda.</p>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-box highlight-deuda">
+            <span class="summary-label">Total Deuda (Por Cobrar)</span>
+            <strong class="summary-value" id="totalPorCobrar">$0.00</strong>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Total Cobrado</span>
+            <strong class="summary-value" id="totalCobrado">$0.00</strong>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Pedidos con Deuda</span>
+            <strong class="summary-value" id="cantidadPendientes">0</strong>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button type="button" class="filter-btn active" data-filtro="todos">Todos</button>
+          <button type="button" class="filter-btn" data-filtro="deuda">Deudores (Por cobrar)</button>
+          <button type="button" class="filter-btn" data-filtro="pendiente_entrega">Pendientes de entrega</button>
+          <button type="button" class="filter-btn" data-filtro="cobrado">Cobrados</button>
+        </div>
+
+        <div id="listaEntregasDeudores" class="deliveries-list">
+          <p class="empty-state">Aún no hay pedidos registrados para mostrar entregas o deudas.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
